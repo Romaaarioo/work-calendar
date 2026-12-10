@@ -1,0 +1,10 @@
+{
+  "name": "work-calendar",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Личный рабочий календарь с PWA для iPhone",
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}
