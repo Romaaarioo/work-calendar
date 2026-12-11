@@ -18,12 +18,23 @@
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <link rel="stylesheet" href="styles.css">
   <script>
-    // Тема применяется до первой отрисовки, чтобы не было вспышки.
+    // Тема и палитра применяются до первой отрисовки, чтобы не было вспышки.
     (function () {
       try {
         var pref = localStorage.getItem('work-calendar:theme') || 'system';
         var dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        var palette = localStorage.getItem('work-calendar:palette') || 'violet';
+        document.documentElement.dataset.palette = palette;
+        var headers = {
+          violet: '#171a33', blue: '#0f1c33', emerald: '#0c2420',
+          rose: '#2a101d', orange: '#2a1a10', graphite: '#151922'
+        };
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', headers[palette] || headers.violet);
+        if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
+          document.documentElement.classList.add('is-standalone');
+        }
       } catch (e) {
         document.documentElement.dataset.theme = 'light';
       }
@@ -119,6 +130,29 @@
       <symbol id="i-plane" viewBox="0 0 24 24">
         <path d="M10.5 13.5 3 11l1.2-2.1 6.7 1.1 4.7-4.8a1.9 1.9 0 0 1 2.7 2.7l-4.8 4.7L15 19l-2.1 1.2-2.5-7.5-2.4 2.4V18l-1.6 1.5L4 16.2l1.5-1.6h2.6l2.4-2.4Z"/>
       </symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3.2"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+      </symbol>
+      <symbol id="i-key" viewBox="0 0 24 24">
+        <circle cx="8" cy="15.5" r="4.5"/>
+        <path d="m11.2 12.3 8.3-8.3M16.5 7l2.5 2.5M14 9.5l2.5 2.5"/>
+      </symbol>
+      <symbol id="i-cloud" viewBox="0 0 24 24">
+        <path d="M7.5 19a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18.3 11a4 4 0 0 1-.8 8H7.5Z"/>
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 3v12M8 11l4 4 4-4"/>
+        <path d="M4.5 17.5v1A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5v-1"/>
+      </symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24">
+        <path d="M12 16V4M8 8l4-4 4 4"/>
+        <path d="M4.5 17.5v1A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5v-1"/>
+      </symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24">
+        <rect x="4.5" y="10" width="15" height="10.5" rx="2.5"/>
+        <path d="M8 10V7.5a4 4 0 0 1 8 0V10M12 14v3"/>
+      </symbol>
     </defs>
   </svg>
 
@@ -150,6 +184,10 @@
       <button class="tab" type="button" data-tab="vacation">
         <span class="tab-icon"><svg class="icon"><use href="#i-umbrella"></use></svg></span>
         <span class="tab-label">Отпуск</span>
+      </button>
+      <button class="tab" type="button" data-tab="settings">
+        <span class="tab-icon"><svg class="icon"><use href="#i-gear"></use></svg></span>
+        <span class="tab-label">Настройки</span>
       </button>
     </nav>
   </div>

@@ -1,4 +1,4 @@
-const CACHE = 'work-calendar-v2';
+const CACHE = 'work-calendar-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -12,7 +12,9 @@ const ASSETS = [
   './js/app.js',
   './js/calendar-view.js',
   './js/data.js',
+  './js/github-sync.js',
   './js/overlay.js',
+  './js/settings-view.js',
   './js/sheets.js',
   './js/shifts-view.js',
   './js/store.js',

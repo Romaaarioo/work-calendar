@@ -1,15 +1,19 @@
 import {
   todayKey, yearOf, monthOf, shortDateText, isSameMonth,
 } from './utils.js';
-import { subscribe, getState, setTheme } from './store.js';
+import { subscribe, getState, setTheme, setPalette } from './store.js';
 import { renderCalendar } from './calendar-view.js';
 import { renderShifts } from './shifts-view.js';
 import { renderVacations } from './vacation-view.js';
 import {
+  renderSettings, exportBackup, openImportSheet, openSyncSheet,
+} from './settings-view.js';
+import { uploadBackup, downloadBackup } from './github-sync.js';
+import {
   openDaySheet, openShiftSheet, openVacationSheet, openMonthPicker, openThemeSheet,
 } from './sheets.js';
 import { isOverlayOpen, showToast } from './overlay.js';
-import { INSTALL_KEY } from './data.js';
+import { INSTALL_KEY, PALETTE_IDS, PALETTES } from './data.js';
 
 const app = document.getElementById('app');
 const main = document.getElementById('main');
@@ -43,6 +47,20 @@ function applyTheme(pref) {
   themeBtn?.setAttribute('aria-label', `Тема: ${THEME_LABELS[pref] || 'как в системе'}`);
 }
 
+function applyPalette(pref) {
+  const palette = PALETTE_IDS.includes(pref) ? pref : 'violet';
+  document.documentElement.dataset.palette = palette;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    const header = getComputedStyle(document.documentElement).getPropertyValue('--header-bg').trim();
+    if (header) meta.setAttribute('content', header);
+  }
+}
+
+function paletteTitle(id) {
+  return PALETTES.find((palette) => palette.id === id)?.label || 'Фиолетовый';
+}
+
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
   if (getState().theme === 'system') applyTheme('system');
 });
@@ -66,21 +84,31 @@ function renderActiveView({ scroll = false } = {}) {
     main.innerHTML = renderCalendar({ year: viewYear, month: viewMonth, direction });
   } else if (activeTab === 'shifts') {
     main.innerHTML = renderShifts();
+  } else if (activeTab === 'settings') {
+    main.innerHTML = renderSettings();
   } else {
     main.innerHTML = renderVacations(vacationYear);
   }
   direction = '';
   if (scroll) main.scrollTop = 0;
   updateTabbar();
-  const names = { calendar: 'Календарь', shifts: 'Смены', vacation: 'Отпуск' };
+  const names = {
+    calendar: 'Календарь', shifts: 'Смены', vacation: 'Отпуск', settings: 'Настройки',
+  };
   document.title = `${names[activeTab]} — Мой график`;
   if (srLive) srLive.textContent = names[activeTab];
 }
 
 function switchTab(tab) {
-  if (!['calendar', 'shifts', 'vacation'].includes(tab) || tab === activeTab) return;
+  if (!['calendar', 'shifts', 'vacation', 'settings'].includes(tab) || tab === activeTab) return;
   activeTab = tab;
   renderActiveView({ scroll: true });
+}
+
+function rerenderKeepingScroll() {
+  const top = main.scrollTop;
+  renderActiveView();
+  main.scrollTop = top;
 }
 
 function shiftMonth(delta) {
@@ -107,6 +135,47 @@ function setMonth(year, month) {
 function changeVacationYear(delta) {
   vacationYear += delta;
   renderActiveView({ scroll: true });
+}
+
+/* ---------------- Синхронизация ---------------- */
+async function syncUploadFromSettings(button) {
+  if (button.disabled) return;
+  const label = button.innerHTML;
+  button.disabled = true;
+  button.textContent = 'Сохраняю…';
+  try {
+    await uploadBackup();
+    rerenderKeepingScroll();
+    showToast('Резервная копия сохранена в GitHub');
+  } catch (error) {
+    button.disabled = false;
+    button.innerHTML = label;
+    if (error?.code === 'no-token') {
+      openSyncSheet(() => rerenderKeepingScroll());
+      return;
+    }
+    showToast(error?.message || 'Не удалось сохранить резервную копию', { error: true, duration: 5000 });
+  }
+}
+
+async function syncDownloadFromSettings(button) {
+  if (button.disabled) return;
+  const label = button.innerHTML;
+  button.disabled = true;
+  button.textContent = 'Загружаю…';
+  try {
+    await downloadBackup();
+    rerenderKeepingScroll();
+    showToast('Данные загружены с GitHub');
+  } catch (error) {
+    button.disabled = false;
+    button.innerHTML = label;
+    if (error?.code === 'no-token') {
+      openSyncSheet(() => rerenderKeepingScroll());
+      return;
+    }
+    showToast(error?.message || 'Не удалось загрузить данные', { error: true, duration: 5000 });
+  }
 }
 
 /* ---------------- Действия ---------------- */
@@ -160,6 +229,50 @@ app.addEventListener('click', (event) => {
   } else if (action === 'vac-jump-month') {
     const group = main.querySelector(`[data-group-month="${Number(actionEl.dataset.month)}"]`);
     group?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else if (action === 'set-theme') {
+    const theme = actionEl.dataset.theme;
+    if (!['system', 'light', 'dark'].includes(theme)) return;
+    setTheme(theme);
+    applyTheme(theme);
+    showToast(`Тема: ${THEME_LABELS[theme]}`);
+  } else if (action === 'set-palette') {
+    const palette = actionEl.dataset.palette;
+    if (!PALETTE_IDS.includes(palette)) return;
+    setPalette(palette);
+    applyPalette(palette);
+    showToast(`Цвет: ${paletteTitle(palette)}`);
+  } else if (action === 'export-data') {
+    exportBackup().catch(() => showToast('Не удалось сохранить файл', { error: true }));
+  } else if (action === 'import-data') {
+    main.querySelector('#import-file')?.click();
+  } else if (action === 'sync-open') {
+    openSyncSheet(() => rerenderKeepingScroll());
+  } else if (action === 'sync-upload') {
+    syncUploadFromSettings(actionEl);
+  } else if (action === 'sync-download') {
+    syncDownloadFromSettings(actionEl);
+  }
+});
+
+/* ---------------- Импорт из файла ---------------- */
+main.addEventListener('change', async (event) => {
+  const input = event.target.closest('#import-file');
+  if (!input || !input.files || !input.files.length) return;
+  const file = input.files[0];
+  input.value = '';
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    const source = data && typeof data === 'object' && data.state && typeof data.state === 'object'
+      ? data.state
+      : data;
+    if (!source || typeof source !== 'object'
+      || (!Array.isArray(source.shifts) && !Array.isArray(source.vacations) && !source.overrides)) {
+      throw new Error('В файле нет данных календаря.');
+    }
+    openImportSheet(data, file.name);
+  } catch (error) {
+    showToast(error?.message || 'Не удалось прочитать файл', { error: true, duration: 4500 });
   }
 });
 
@@ -218,9 +331,22 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------------- Подписка на данные ---------------- */
-subscribe((_state, meta) => {
+subscribe((state, meta) => {
   if (meta?.type === 'theme') {
-    applyTheme(_state.theme);
+    applyTheme(state.theme);
+    if (activeTab === 'settings') rerenderKeepingScroll();
+    return;
+  }
+  if (meta?.type === 'palette') {
+    applyPalette(state.palette);
+    if (activeTab === 'settings') rerenderKeepingScroll();
+    return;
+  }
+  if (meta?.type === 'import') {
+    applyTheme(state.theme);
+    applyPalette(state.palette);
+    if (activeTab === 'settings') rerenderKeepingScroll();
+    else renderActiveView();
     return;
   }
   renderActiveView();
@@ -274,7 +400,9 @@ function registerSW() {
 }
 
 /* ---------------- Запуск ---------------- */
+if (isStandalone()) document.documentElement.classList.add('is-standalone');
 applyTheme(getState().theme);
+applyPalette(getState().palette);
 updateTabbar();
 renderActiveView();
 maybeShowInstallBanner();

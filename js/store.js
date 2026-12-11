@@ -1,4 +1,6 @@
-import { buildDefaultState, DEFAULT_SHIFTS, STORAGE_KEY, THEME_KEY } from './data.js';
+import {
+  buildDefaultState, DEFAULT_SHIFTS, STORAGE_KEY, THEME_KEY, PALETTE_KEY, PALETTE_IDS,
+} from './data.js';
 import {
   eachDay, isWeekend, shiftForDate, todayKey, monthKey, daysInMonth, uid, parseKey, yearOf,
 } from './utils.js';
@@ -6,17 +8,12 @@ import {
 const listeners = new Set();
 let state = loadState();
 
-function loadState() {
+function normalizeState(saved) {
   const base = buildDefaultState();
-  let saved = null;
-  try {
-    saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-  } catch {
-    saved = null;
-  }
   if (!saved || typeof saved !== 'object') return base;
 
-  const shifts = Array.isArray(saved.shifts) ? saved.shifts.filter(isValidShift) : [];
+  const rawShifts = Array.isArray(saved.shifts) ? saved.shifts.filter(isValidShift) : [];
+  const shifts = rawShifts.map((s) => ({ ...s, builtin: false }));
   for (const def of DEFAULT_SHIFTS) {
     const existing = shifts.find((s) => s.id === def.id);
     if (existing) {
@@ -44,14 +41,34 @@ function loadState() {
         }))
     : base.vacations;
 
+  let theme = saved.theme;
+  let palette = saved.palette;
+  try {
+    if (!['system', 'light', 'dark'].includes(theme)) theme = localStorage.getItem(THEME_KEY);
+    if (!PALETTE_IDS.includes(palette)) palette = localStorage.getItem(PALETTE_KEY);
+  } catch {
+    // localStorage может быть недоступен.
+  }
+
   return {
-    version: 1,
-    theme: ['system', 'light', 'dark'].includes(saved.theme) ? saved.theme : 'system',
+    version: 2,
+    theme: ['system', 'light', 'dark'].includes(theme) ? theme : 'system',
+    palette: PALETTE_IDS.includes(palette) ? palette : 'violet',
     shifts,
     overrides,
     vacations: vacations.sort((a, b) => a.start.localeCompare(b.start)),
     holidays: Array.isArray(saved.holidays) ? saved.holidays.filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)) : [...base.holidays],
   };
+}
+
+function loadState() {
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+  } catch {
+    saved = null;
+  }
+  return normalizeState(saved);
 }
 
 function isValidShift(s) {
@@ -62,6 +79,7 @@ function persist() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     localStorage.setItem(THEME_KEY, state.theme);
+    localStorage.setItem(PALETTE_KEY, state.palette);
   } catch {
     // Если хранилище недоступно, приложение продолжает работать в памяти.
   }
@@ -87,6 +105,27 @@ export function setTheme(theme) {
   if (!['system', 'light', 'dark'].includes(theme)) return;
   state = { ...state, theme };
   emit('theme', { theme });
+}
+
+export function setPalette(palette) {
+  if (!PALETTE_IDS.includes(palette)) return;
+  state = { ...state, palette };
+  emit('palette', { palette });
+}
+
+export function exportState() {
+  return JSON.parse(JSON.stringify(state));
+}
+
+export function importState(raw) {
+  const source = raw && typeof raw.state === 'object' && raw.state !== null ? raw.state : raw;
+  if (!source || typeof source !== 'object') throw new Error('Некорректный файл резервной копии.');
+  if (!Array.isArray(source.shifts) && !source.overrides && !Array.isArray(source.vacations)) {
+    throw new Error('В файле нет данных календаря.');
+  }
+  state = normalizeState(source);
+  emit('import');
+  return state;
 }
 
 export function updateShift(id, patch) {

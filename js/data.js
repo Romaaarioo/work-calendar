@@ -11,6 +11,16 @@ export const COLORS = ['amber', 'blue', 'violet', 'emerald', 'rose', 'orange', '
 
 export const ICONS = ['sun', 'moon', 'briefcase', 'clock', 'coffee', 'sofa', 'umbrella', 'plane', 'drop', 'heart', 'thermometer', 'star', 'gift', 'spark'];
 
+export const PALETTES = [
+  { id: 'violet', label: 'Фиолетовый', from: '#7c83ff', to: '#4f46e5' },
+  { id: 'blue', label: 'Синий', from: '#60a5fa', to: '#2563eb' },
+  { id: 'emerald', label: 'Изумрудный', from: '#34d399', to: '#0f766e' },
+  { id: 'rose', label: 'Красный', from: '#fb7185', to: '#be123c' },
+  { id: 'orange', label: 'Оранжевый', from: '#fb923c', to: '#c2410c' },
+  { id: 'graphite', label: 'Графит', from: '#a8b3c7', to: '#475569' },
+];
+export const PALETTE_IDS = PALETTES.map((p) => p.id);
+
 export const DEFAULT_SHIFTS = [
   {
     id: 'shift13', name: 'Смена 13:00–22:00', shortName: '13:00',
@@ -63,12 +73,14 @@ export const SEED_HOLIDAYS = [
 
 export const STORAGE_KEY = 'work-calendar:v1';
 export const THEME_KEY = 'work-calendar:theme';
+export const PALETTE_KEY = 'work-calendar:palette';
 export const INSTALL_KEY = 'work-calendar:install-dismissed';
 
 export function buildDefaultState() {
   return {
-    version: 1,
+    version: 2,
     theme: 'system',
+    palette: 'violet',
     shifts: DEFAULT_SHIFTS.map((s) => ({ ...s })),
     overrides: {},
     vacations: SEED_VACATIONS.map((v) => ({ ...v })),

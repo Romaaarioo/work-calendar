@@ -15,14 +15,14 @@ export function categoryLabel(category) {
 
 export function entryTitle(entry) {
   if (!entry) return 'Нет смены';
-  if (entry.source === 'holiday') return 'Праздничный день';
+  if (entry.source === 'holiday') return 'Праздник';
   if (entry.source === 'weekend') return 'Выходной';
   if (entry.source === 'manual-empty') return 'Смена не назначена';
   return entry.type?.name || 'Нет смены';
 }
 
 export function entryShort(entry) {
-  if (entry?.source === 'holiday') return 'Празд.';
+  if (entry?.source === 'holiday') return 'Праздник';
   if (entry?.source === 'weekend') return '';
   return entry?.type?.shortName || entry?.type?.name || '';
 }
@@ -59,7 +59,7 @@ export function entryIconMarkup(entry) {
 export function badgeFor(entry) {
   if (!entry?.type) return null;
   if (entry.source === 'weekend') return { label: 'Выходной', cls: 'is-weekend', color: 'slate', type: entry.type };
-  if (entry.source === 'holiday') return { label: 'Празд.', cls: 'is-holiday', color: '', type: null };
+  if (entry.source === 'holiday') return { label: 'Праздник', cls: 'is-holiday', color: '', type: null };
   return { label: entry.type.shortName || entry.type.name, cls: colorClass(entry.type.color), color: entry.type.color, type: entry.type };
 }
 

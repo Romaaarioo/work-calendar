@@ -36,7 +36,7 @@ function dayDetails(entry, dateKey) {
     };
   }
   if (entry.source === 'holiday') {
-    return { title: 'Праздничный день', sub: 'Выходной по календарю', icon: 'star', color: 'emerald' };
+    return { title: 'Праздник', sub: 'Выходной по календарю', icon: 'star', color: 'emerald' };
   }
   if (entry.source === 'weekend') {
     return { title: 'Выходной', sub: WEEKDAYS[dayIndex(dateKey)], icon: 'sofa', color: 'slate' };
