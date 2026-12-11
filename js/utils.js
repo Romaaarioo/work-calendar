@@ -123,9 +123,12 @@ export function hoursLabel(start, end) {
 export function monthMatrix(year, month) {
   const first = monthKey(year, month);
   const offset = dayIndex(first);
+  // Показываем только недели, в которых есть дни выбранного месяца:
+  // полностью «чужая» последняя строка (например, 4–10 января в декабре) не нужна.
+  const weeks = Math.ceil((offset + daysInMonth(year, month)) / 7);
   const start = addDays(first, -offset);
   const cells = [];
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < weeks * 7; i++) {
     const key = addDays(start, i);
     const d = parseKey(key);
     cells.push({ key, day: d.getUTCDate(), inMonth: d.getUTCMonth() + 1 === month, weekend: isWeekend(key) });

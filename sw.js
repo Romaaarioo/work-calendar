@@ -1,4 +1,4 @@
-const CACHE = 'work-calendar-v3';
+const CACHE = 'work-calendar-v4';
 const ASSETS = [
   './',
   './index.html',

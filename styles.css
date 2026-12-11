@@ -443,12 +443,13 @@ html[data-theme="dark"] .tab[aria-current="page"] { color: color-mix(in srgb, va
 .weekdays span.is-weekend { color: var(--text-tertiary); opacity: .78; }
 
 .calendar-grid {
-  flex: 1 1 auto;
+  /* Компактная строка: подпись стоит сразу под числом, а не у нижнего края. */
+  --day-row: clamp(52px, 17vw, 78px);
+  flex: 0 0 auto;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: repeat(6, minmax(44px, 1fr));
+  grid-template-rows: repeat(var(--weeks, 6), var(--day-row));
   gap: 4px;
-  min-height: 288px;
   touch-action: pan-y;
 }
 
@@ -460,20 +461,24 @@ html[data-theme="dark"] .tab[aria-current="page"] { color: color-mix(in srgb, va
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  padding: 5px 1px 6px;
+  padding: 5px 1px 5px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 2px;
+  justify-content: flex-start;
+  gap: 4px;
   overflow: hidden;
   transition: transform .1s ease, background .12s ease;
   box-shadow: 0 1px 1px rgba(16, 24, 40, .02);
 }
 .day:active { transform: scale(.955); background: var(--surface-2); }
 .day.is-weekend { background: var(--weekend-bg); }
-.day.is-outside { opacity: .34; background: transparent; border-color: transparent; box-shadow: none; }
-.day.is-outside:active { opacity: .6; }
+.day.is-placeholder {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
 .day.is-today { border-color: var(--accent); background: var(--today-bg); box-shadow: 0 0 0 1px var(--accent) inset; }
 .day.is-current-other { border-color: var(--border); }
 
@@ -1725,7 +1730,7 @@ html[data-theme="dark"] .theme-seg.is-selected { color: color-mix(in srgb, var(-
   .brand-sub { display: none; }
   .calendar-view { padding-top: 5px; }
   .month-meta { padding-bottom: 5px; }
-  .calendar-grid { min-height: 258px; }
+  .calendar-grid { --day-row: 52px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

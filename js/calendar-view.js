@@ -18,11 +18,14 @@ export function renderCalendar({ year, month, direction = '' }) {
     .join('');
 
   const daysHtml = cells.map((cell) => {
+    // Дни соседних месяцев не показываем: оставляем только пустые места,
+    // чтобы неделя оставалась ровной.
+    if (!cell.inMonth) return '<span class="day is-placeholder" aria-hidden="true"></span>';
+
     const entry = getEffectiveEntry(cell.key);
-    const badge = cell.inMonth ? badgeFor(entry) : null;
+    const badge = badgeFor(entry);
     const classes = ['day'];
     if (cell.weekend) classes.push('is-weekend');
-    if (!cell.inMonth) classes.push('is-outside');
     if (cell.key === today) classes.push('is-today');
     if (badge) classes.push(badge.color ? `has-${badge.color}` : '');
 
@@ -30,7 +33,7 @@ export function renderCalendar({ year, month, direction = '' }) {
     const badgeHtml = badge
       ? `<span class="day-badge ${badge.cls}">${escapeHtml(badge.label)}</span>`
       : '<span class="day-badge is-empty" aria-hidden="true"></span>';
-    const noteHtml = cell.inMonth && entry.note ? '<span class="day-note-dot" aria-hidden="true"></span>' : '';
+    const noteHtml = entry.note ? '<span class="day-note-dot" aria-hidden="true"></span>' : '';
     return `<button type="button" class="${classes.filter(Boolean).join(' ')}" data-action="open-day" data-date="${cell.key}" aria-label="${escapeHtml(label)}">
       <span class="day-num">${cell.day}</span>${badgeHtml}${noteHtml}
     </button>`;
@@ -50,6 +53,6 @@ export function renderCalendar({ year, month, direction = '' }) {
     </div>
     <div class="month-meta">${metaParts.map((p) => escapeHtml(p)).join('<span class="dot">·</span>')}</div>
     <div class="weekdays">${weekdayHtml}</div>
-    <div class="calendar-grid" id="calendar-grid">${daysHtml}</div>
+    <div class="calendar-grid" id="calendar-grid" style="--weeks:${cells.length / 7}">${daysHtml}</div>
   </section>`;
 }
