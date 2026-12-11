@@ -58,7 +58,7 @@ export function entryIconMarkup(entry) {
 
 export function badgeFor(entry) {
   if (!entry?.type) return null;
-  if (entry.source === 'weekend') return null;
+  if (entry.source === 'weekend') return { label: 'Выходной', cls: 'is-weekend', color: 'slate', type: entry.type };
   if (entry.source === 'holiday') return { label: 'Празд.', cls: 'is-holiday', color: '', type: null };
   return { label: entry.type.shortName || entry.type.name, cls: colorClass(entry.type.color), color: entry.type.color, type: entry.type };
 }
