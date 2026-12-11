@@ -41,6 +41,14 @@ export function renderCalendar({ year, month, direction = '' }) {
 
   const anim = direction === 'next' ? 'slide-left' : direction === 'prev' ? 'slide-right' : '';
 
+  const monthShift = (delta) => {
+    const index = year * 12 + (month - 1) + delta;
+    return { year: Math.floor(index / 12), month: (index % 12) + 1 };
+  };
+  const prev = monthShift(-1);
+  const next = monthShift(1);
+  const footLabel = (target) => `${MONTHS[target.month - 1]}${target.year !== year ? ` ${target.year}` : ''}`;
+
   return `<section class="view calendar-view ${anim}">
     <div class="month-head">
       <button type="button" class="month-nav-btn" data-action="prev-month" aria-label="Предыдущий месяц">${icon('chevron-left')}</button>
@@ -54,5 +62,13 @@ export function renderCalendar({ year, month, direction = '' }) {
     <div class="month-meta">${metaParts.map((p) => escapeHtml(p)).join('<span class="dot">·</span>')}</div>
     <div class="weekdays">${weekdayHtml}</div>
     <div class="calendar-grid" id="calendar-grid" style="--weeks:${cells.length / 7}">${daysHtml}</div>
+    <div class="month-foot">
+      <button type="button" class="month-foot-btn" data-action="prev-month" aria-label="Предыдущий месяц: ${MONTHS[prev.month - 1]} ${prev.year}">
+        ${icon('chevron-left')}<span>${escapeHtml(footLabel(prev))}</span>
+      </button>
+      <button type="button" class="month-foot-btn" data-action="next-month" aria-label="Следующий месяц: ${MONTHS[next.month - 1]} ${next.year}">
+        <span>${escapeHtml(footLabel(next))}</span>${icon('chevron-right')}
+      </button>
+    </div>
   </section>`;
 }

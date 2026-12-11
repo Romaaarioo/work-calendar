@@ -386,6 +386,41 @@ html[data-theme="dark"] .tab[aria-current="page"] { color: color-mix(in srgb, va
 }
 .month-nav-btn:active { transform: scale(.92); background: var(--surface-2); }
 
+.month-foot {
+  flex: none;
+  margin-top: auto;
+  padding-top: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.month-foot-btn {
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  text-transform: capitalize;
+  transition: transform .12s ease, background .12s ease;
+}
+.month-foot-btn span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.month-foot-btn .icon { flex: none; font-size: 15px; opacity: .72; }
+.month-foot-btn:active { transform: scale(.97); background: var(--surface-2); }
+
 .month-title-btn {
   min-width: 0;
   display: flex;
